@@ -3,7 +3,7 @@ from typing import Annotated
 
 from authlib.integrations.starlette_client import OAuth, OAuthError
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -84,7 +84,7 @@ async def google_callback(
 
 
 @router.post("/logout")
-async def logout(request: Request, db: Annotated[AsyncSession, Depends(get_db)]) -> dict[str, str]:
+async def logout(request: Request, db: Annotated[AsyncSession, Depends(get_db)]) -> JSONResponse:
     settings = get_settings()
     cookie = request.cookies.get(settings.session_cookie_name)
     if cookie:
@@ -97,5 +97,12 @@ async def logout(request: Request, db: Annotated[AsyncSession, Depends(get_db)])
             if session is not None:
                 await db.delete(session)
                 await db.commit()
-    response = {"status": "logged_out"}
+
+    response = JSONResponse({"status": "logged_out"})
+    response.delete_cookie(
+        key=settings.session_cookie_name,
+        httponly=True,
+        secure=settings.secure_cookies,
+        samesite="lax",
+    )
     return response
