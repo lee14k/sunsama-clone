@@ -6,6 +6,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.routers import auth as auth_router
 from app.routers import channels as channels_router
 from app.routers import me as me_router
+from app.routers import tasks as tasks_router
 from app.routers import tokens as tokens_router
 from app.settings import get_settings
 from app.static import mount_spa
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router.router)
     app.include_router(channels_router.router)
     app.include_router(me_router.router)
+    app.include_router(tasks_router.router)
     app.include_router(tokens_router.router)
 
     @app.get("/api/v1/health")
