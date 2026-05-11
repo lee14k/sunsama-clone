@@ -12,13 +12,21 @@ describe("AppShell", () => {
     expect(screen.getByTestId("child")).toBeInTheDocument();
   });
 
-  it("renders sidebar landmarks on desktop", () => {
+  it("renders sidebar content when sidebar prop provided", () => {
     render(
-      <AppShell>
+      <AppShell sidebar={<span data-testid="side">side</span>}>
         <span>main</span>
       </AppShell>,
     );
-    // AppShell has two complementary panes: channels sidebar (left) and timeline (right).
-    expect(screen.getAllByRole("complementary").length).toBeGreaterThan(0);
+    expect(screen.getByTestId("side")).toBeInTheDocument();
+  });
+
+  it("renders right slot when provided", () => {
+    render(
+      <AppShell right={<span data-testid="right">right</span>}>
+        <span>main</span>
+      </AppShell>,
+    );
+    expect(screen.getByTestId("right")).toBeInTheDocument();
   });
 });
