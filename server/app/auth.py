@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import InvalidHashError, VerifyMismatchError
 from itsdangerous import BadSignature, URLSafeSerializer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -63,7 +63,7 @@ async def lookup_user_by_bearer(db: AsyncSession, plaintext: str) -> User | None
     for token in rows:
         try:
             _ph.verify(token.token_hash, plaintext)
-        except VerifyMismatchError:
+        except (VerifyMismatchError, InvalidHashError):
             continue
         token.last_used_at = datetime.now(timezone.utc)
         await db.flush()
