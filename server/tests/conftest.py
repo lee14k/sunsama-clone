@@ -11,7 +11,7 @@ from app.models import Base
 
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+asyncpg://postgres:postgres@localhost:5432/sunsama_test",
+    "postgresql+asyncpg://postgres:postgres@localhost:5434/sunsama_test",
 )
 
 
