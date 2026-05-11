@@ -1,4 +1,5 @@
-from datetime import date as date_type
+from datetime import date as date_type, datetime, timezone
+from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.deps import CurrentUser
 from app.models import Subtask, Task
-from app.schemas import SubtaskOut, TaskDetail, TaskOut
+from app.schemas import SubtaskOut, TaskCreate, TaskDetail, TaskOut, TaskUpdate
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 
@@ -53,3 +54,100 @@ async def get_task(
     return TaskDetail.model_validate(task).model_copy(
         update={"subtasks": [SubtaskOut.model_validate(s) for s in subtasks]}
     )
+
+
+async def _max_position_for_context(db: AsyncSession, user_id, planned_date: date_type | None) -> Decimal:
+    stmt = select(Task.position).where(Task.user_id == user_id)
+    if planned_date is None:
+        stmt = stmt.where(Task.planned_date.is_(None))
+    else:
+        stmt = stmt.where(Task.planned_date == planned_date)
+    stmt = stmt.order_by(Task.position.desc()).limit(1)
+    row = (await db.execute(stmt)).scalar_one_or_none()
+    return (row or Decimal("0")) + Decimal("1")
+
+
+def _resolve_planned_date(value) -> date_type | None:
+    if value is None:
+        return None
+    if value == "today":
+        return date_type.today()
+    if value == "backlog":
+        return None
+    return value  # already a date
+
+
+@router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
+async def create_task(
+    payload: TaskCreate,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskOut:
+    planned_date = _resolve_planned_date(payload.planned_date)
+    position = await _max_position_for_context(db, user.id, planned_date)
+    task = Task(
+        user_id=user.id,
+        title=payload.title,
+        notes=payload.notes,
+        channel_id=payload.channel_id,
+        estimated_minutes=payload.estimated_minutes,
+        planned_date=planned_date,
+        position=position,
+    )
+    db.add(task)
+    await db.flush()
+    await db.commit()
+    return TaskOut.model_validate(task)
+
+
+@router.patch("/{task_id}", response_model=TaskOut)
+async def update_task(
+    task_id: UUID,
+    payload: TaskUpdate,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskOut:
+    task = await db.get(Task, task_id)
+    if task is None or task.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    if payload.title is not None:
+        task.title = payload.title
+    if payload.notes is not None:
+        task.notes = payload.notes
+    if payload.estimated_minutes is not None:
+        task.estimated_minutes = payload.estimated_minutes
+    if payload.channel_id is not None:
+        task.channel_id = payload.channel_id
+    await db.flush()
+    await db.commit()
+    return TaskOut.model_validate(task)
+
+
+@router.post("/{task_id}/complete", response_model=TaskOut)
+async def toggle_complete(
+    task_id: UUID,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskOut:
+    task = await db.get(Task, task_id)
+    if task is None or task.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    task.completed_at = None if task.completed_at else datetime.now(timezone.utc)
+    await db.flush()
+    await db.commit()
+    return TaskOut.model_validate(task)
+
+
+@router.post("/{task_id}/archive", response_model=TaskOut)
+async def archive_task(
+    task_id: UUID,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskOut:
+    task = await db.get(Task, task_id)
+    if task is None or task.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    task.archived_at = datetime.now(timezone.utc)
+    await db.flush()
+    await db.commit()
+    return TaskOut.model_validate(task)

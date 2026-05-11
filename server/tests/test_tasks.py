@@ -1,4 +1,5 @@
 from datetime import date
+from decimal import Decimal
 
 from app.auth import create_session, sign_session_cookie
 from app.models import Channel, Task, User
@@ -95,3 +96,63 @@ async def test_list_excludes_archived(client, db):
     r = await client.get(f"/api/v1/tasks?date={today.isoformat()}", cookies=cookies)
     titles = [t["title"] for t in r.json()]
     assert titles == ["Live"]
+
+
+async def test_create_task_defaults_to_today(client, db):
+    user, cookies = await _signin(db)
+    r = await client.post("/api/v1/tasks", json={"title": "New thing"}, cookies=cookies)
+    assert r.status_code == 201
+    body = r.json()
+    assert body["title"] == "New thing"
+    assert body["planned_date"] == date.today().isoformat()
+    assert body["channel_id"] is None
+    assert body["completed_at"] is None
+
+
+async def test_create_task_to_backlog(client, db):
+    user, cookies = await _signin(db)
+    r = await client.post("/api/v1/tasks", json={"title": "Later", "planned_date": "backlog"}, cookies=cookies)
+    assert r.status_code == 201
+    assert r.json()["planned_date"] is None
+
+
+async def test_patch_task(client, db):
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="Old", planned_date=date.today())
+    db.add(task)
+    await db.commit()
+
+    r = await client.patch(f"/api/v1/tasks/{task.id}", json={"title": "New", "estimated_minutes": 30}, cookies=cookies)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["title"] == "New"
+    assert body["estimated_minutes"] == 30
+
+
+async def test_complete_and_uncomplete(client, db):
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="Do", planned_date=date.today())
+    db.add(task)
+    await db.commit()
+
+    r = await client.post(f"/api/v1/tasks/{task.id}/complete", cookies=cookies)
+    assert r.status_code == 200
+    assert r.json()["completed_at"] is not None
+
+    r = await client.post(f"/api/v1/tasks/{task.id}/complete", cookies=cookies)
+    assert r.status_code == 200
+    assert r.json()["completed_at"] is None  # toggled
+
+
+async def test_archive_task(client, db):
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="Old", planned_date=date.today())
+    db.add(task)
+    await db.commit()
+
+    r = await client.post(f"/api/v1/tasks/{task.id}/archive", cookies=cookies)
+    assert r.status_code == 200
+    assert r.json()["archived_at"] is not None
+    # Subsequent list should exclude it
+    listing = await client.get(f"/api/v1/tasks?date={date.today().isoformat()}", cookies=cookies)
+    assert listing.json() == []
