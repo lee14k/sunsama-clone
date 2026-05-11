@@ -156,3 +156,68 @@ async def test_archive_task(client, db):
     # Subsequent list should exclude it
     listing = await client.get(f"/api/v1/tasks?date={date.today().isoformat()}", cookies=cookies)
     assert listing.json() == []
+
+
+async def test_move_task_to_backlog(client, db):
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="X", planned_date=date.today())
+    db.add(task)
+    await db.commit()
+
+    r = await client.post(f"/api/v1/tasks/{task.id}/move", json={"planned_date": "backlog"}, cookies=cookies)
+    assert r.status_code == 200
+    assert r.json()["planned_date"] is None
+
+
+async def test_move_task_to_specific_date(client, db):
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="X", planned_date=None)
+    db.add(task)
+    await db.commit()
+
+    target = "2026-07-01"
+    r = await client.post(f"/api/v1/tasks/{task.id}/move", json={"planned_date": target}, cookies=cookies)
+    assert r.status_code == 200
+    assert r.json()["planned_date"] == target
+
+
+async def test_reorder_tasks(client, db):
+    user, cookies = await _signin(db)
+    today = date.today()
+    tasks = [Task(user_id=user.id, title=str(i), planned_date=today, position=Decimal(i)) for i in range(3)]
+    db.add_all(tasks)
+    await db.flush()
+    ids = [str(t.id) for t in tasks]
+    await db.commit()
+
+    # Reverse the order
+    reversed_ids = list(reversed(ids))
+    r = await client.post(
+        "/api/v1/tasks/reorder",
+        json={"ids": reversed_ids, "context_date": today.isoformat()},
+        cookies=cookies,
+    )
+    assert r.status_code == 204
+
+    listing = await client.get(f"/api/v1/tasks?date={today.isoformat()}", cookies=cookies)
+    items = listing.json()
+    assert [item["id"] for item in items] == reversed_ids
+
+
+async def test_reorder_backlog(client, db):
+    user, cookies = await _signin(db)
+    tasks = [Task(user_id=user.id, title=str(i), planned_date=None, position=Decimal(i)) for i in range(3)]
+    db.add_all(tasks)
+    await db.flush()
+    ids = [str(t.id) for t in tasks]
+    await db.commit()
+
+    r = await client.post(
+        "/api/v1/tasks/reorder",
+        json={"ids": list(reversed(ids)), "context_date": "backlog"},
+        cookies=cookies,
+    )
+    assert r.status_code == 204
+
+    listing = await client.get("/api/v1/tasks?backlog=1", cookies=cookies)
+    assert [item["id"] for item in listing.json()] == list(reversed(ids))

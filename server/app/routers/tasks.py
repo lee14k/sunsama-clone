@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db import get_db
 from app.deps import CurrentUser
 from app.models import Subtask, Task
-from app.schemas import SubtaskOut, TaskCreate, TaskDetail, TaskOut, TaskUpdate
+from app.schemas import SubtaskOut, TaskCreate, TaskDetail, TaskMove, TaskOut, TaskReorder, TaskUpdate
 
 router = APIRouter(prefix="/api/v1/tasks", tags=["tasks"])
 
@@ -148,6 +148,49 @@ async def archive_task(
     if task is None or task.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
     task.archived_at = datetime.now(timezone.utc)
+    await db.flush()
+    await db.commit()
+    return TaskOut.model_validate(task)
+
+
+@router.post("/reorder", status_code=status.HTTP_204_NO_CONTENT)
+async def reorder_tasks(
+    payload: TaskReorder,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    stmt = select(Task).where(Task.user_id == user.id, Task.id.in_(payload.ids))
+    rows = {t.id: t for t in (await db.execute(stmt)).scalars().all()}
+    if len(rows) != len(payload.ids):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task not found")
+    context_date = _resolve_planned_date(payload.context_date)
+    for index, task_id in enumerate(payload.ids):
+        task = rows[task_id]
+        # Reject reorder spanning contexts — caller should have moved first.
+        if task.planned_date != context_date:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Task not in stated context")
+        task.position = Decimal(index)
+    await db.flush()
+    await db.commit()
+
+
+@router.post("/{task_id}/move", response_model=TaskOut)
+async def move_task(
+    task_id: UUID,
+    payload: TaskMove,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> TaskOut:
+    task = await db.get(Task, task_id)
+    if task is None or task.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    new_date = _resolve_planned_date(payload.planned_date)
+    task.planned_date = new_date
+    task.position = (
+        payload.position
+        if payload.position is not None
+        else await _max_position_for_context(db, user.id, new_date)
+    )
     await db.flush()
     await db.commit()
     return TaskOut.model_validate(task)
