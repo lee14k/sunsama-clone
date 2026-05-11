@@ -1,8 +1,24 @@
 from fastapi import FastAPI
+from starlette.middleware.sessions import SessionMiddleware
+
+from app.routers import auth as auth_router
+from app.settings import get_settings
 
 
 def create_app() -> FastAPI:
+    settings = get_settings()
     app = FastAPI(title="sunsama-clone")
+
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.session_secret,
+        session_cookie="sunsama_oauth_state",
+        same_site="lax",
+        https_only=settings.secure_cookies,
+        max_age=600,  # OAuth state lives 10 minutes
+    )
+
+    app.include_router(auth_router.router)
 
     @app.get("/api/v1/health")
     async def health() -> dict[str, str]:
