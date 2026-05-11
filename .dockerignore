@@ -1,0 +1,12 @@
+.git
+.venv
+node_modules
+client/node_modules
+client/dist
+server/.venv
+server/__pycache__
+**/__pycache__
+.superpowers
+.env
+.env.*
+*.log

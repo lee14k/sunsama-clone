@@ -16,6 +16,9 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
   "devDependencies": {
     "@tanstack/router-devtools": "^1.78.0",
     "@tanstack/router-plugin": "^1.78.0",
