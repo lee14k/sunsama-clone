@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     app_url: str = "http://localhost:5173"
     timezone: str = "America/New_York"
 
+    session_cookie_name: str = "sunsama_session"
+    session_lifetime_days: int = 30
+    secure_cookies: bool = False  # True in production
+
 
 @lru_cache
 def get_settings() -> Settings:
