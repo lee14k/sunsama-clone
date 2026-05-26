@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import "./styles.css";
 import { queryClient } from "./lib/queryClient";
 import { routeTree } from "./routeTree.gen";
+import { QuickAdd } from "./components/QuickAdd";
 
 const router = createRouter({ routeTree, defaultPreload: "intent" });
 
@@ -18,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
+      <QuickAdd />
     </QueryClientProvider>
   </StrictMode>,
 );
