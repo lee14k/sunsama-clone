@@ -110,13 +110,15 @@ async def update_task(
     task = await db.get(Task, task_id)
     if task is None or task.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    if payload.title is not None:
+    # Use model_fields_set to distinguish explicit null (clear) from omission.
+    fields = payload.model_fields_set
+    if "title" in fields and payload.title is not None:
         task.title = payload.title
-    if payload.notes is not None:
+    if "notes" in fields and payload.notes is not None:
         task.notes = payload.notes
-    if payload.estimated_minutes is not None:
+    if "estimated_minutes" in fields:
         task.estimated_minutes = payload.estimated_minutes
-    if payload.channel_id is not None:
+    if "channel_id" in fields:
         task.channel_id = payload.channel_id
     await db.flush()
     await db.commit()

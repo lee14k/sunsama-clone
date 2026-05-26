@@ -20,7 +20,9 @@ export const Route = createFileRoute("/_authed/today")({
 });
 
 function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
+  // toISOString() returns UTC, which causes off-by-one near midnight in non-UTC
+  // timezones. en-CA's local-date format is "YYYY-MM-DD" which we can use directly.
+  return new Date().toLocaleDateString("en-CA");
 }
 
 function TodayPage() {

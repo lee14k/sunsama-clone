@@ -19,8 +19,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     let message = res.statusText;
     try {
-      const body = (await res.json()) as { message?: string };
-      if (body?.message) message = body.message;
+      const body = (await res.json()) as { detail?: string; message?: string };
+      // FastAPI uses `detail`; allow `message` as a fallback for non-FastAPI errors.
+      if (typeof body?.detail === "string") message = body.detail;
+      else if (body?.message) message = body.message;
     } catch {
       /* ignore */
     }
