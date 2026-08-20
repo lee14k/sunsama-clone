@@ -39,3 +39,28 @@ export interface TaskDetail extends Task {
 }
 
 export type TaskListContext = { kind: "date"; date: IsoDate } | { kind: "backlog"; channelId?: ID };
+
+export interface TimeBlock {
+  id: ID;
+  task_id: ID | null;
+  title: string | null;
+  start_at: IsoTimestamp;
+  end_at: IsoTimestamp;
+  created_at: IsoTimestamp;
+}
+
+export interface FocusSession {
+  id: ID;
+  task_id: ID;
+  started_at: IsoTimestamp;
+  ended_at: IsoTimestamp | null;
+  duration_seconds: number | null;
+  target_minutes: number | null;
+  reason: string | null;
+}
+
+export interface UserSettings {
+  working_hours_start: string;  // "HH:MM:SS"
+  working_hours_end: string;
+  theme: "light" | "dark";
+}
