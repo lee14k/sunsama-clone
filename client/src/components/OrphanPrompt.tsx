@@ -7,6 +7,18 @@ interface OrphanPromptProps {
   onDiscard: () => void;
 }
 
+/**
+ * Determines if a session is orphaned at the moment of first observation.
+ * A session is considered orphaned if it was started more than 5 minutes ago.
+ * @param startedAt ISO string of session start time
+ * @param observedAtMs Millisecond timestamp of first observation
+ * @returns true if session started > 5 minutes before observation
+ */
+export function isOrphanedAtObservation(startedAt: string, observedAtMs: number): boolean {
+  const startMs = new Date(startedAt).getTime();
+  return observedAtMs - startMs > 5 * 60 * 1000;
+}
+
 function formatMinutes(seconds: number): string {
   const mins = Math.round(seconds / 60);
   if (mins < 60) return `${mins}m`;

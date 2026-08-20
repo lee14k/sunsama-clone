@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { FocusSession, ID } from "../lib/types";
 import { useActiveFocus, useStopFocus, usePauseFocus } from "../hooks/useFocus";
 import { useTaskDetail } from "../hooks/useTasks";
-import { OrphanPrompt } from "./OrphanPrompt";
+import { OrphanPrompt, isOrphanedAtObservation } from "./OrphanPrompt";
 
 interface FocusBarProps {
   active: FocusSession | null;
@@ -69,13 +69,24 @@ export function FocusBarContainer() {
   const pause = usePauseFocus();
   const taskQuery = useTaskDetail(active.data?.task_id ?? null);
 
-  // Orphan detection: only prompt once per session id per page-load.
+  // Track which sessions were orphaned at observation time (first render with that session id).
+  // Once a verdict is recorded for a session id, it never changes for that page load.
+  const orphanVerdictRef = useRef<Map<string, boolean>>(new Map());
+
+  // Orphan status: only prompt if orphaned at first observation, and not yet dismissed by user.
   const [dismissedOrphan, setDismissedOrphan] = useState<string | null>(null);
   const session = active.data ?? null;
-  const isOrphanCandidate =
-    session !== null &&
-    Date.now() - new Date(session.started_at).getTime() > 5 * 60 * 1000 &&
-    dismissedOrphan !== session.id;
+
+  let isOrphanCandidate = false;
+  if (session !== null && dismissedOrphan !== session.id) {
+    // First time seeing this session id?
+    if (!orphanVerdictRef.current.has(session.id)) {
+      // Evaluate at observation time
+      orphanVerdictRef.current.set(session.id, isOrphanedAtObservation(session.started_at, Date.now()));
+    }
+    // Use the stored verdict
+    isOrphanCandidate = orphanVerdictRef.current.get(session.id) ?? false;
+  }
 
   const onOpenTask = (taskId: string) => {
     window.location.search = `?task=${taskId}`;
