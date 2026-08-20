@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AppShell } from "../components/AppShell";
 import { Sidebar } from "../components/Sidebar";
 import { useChannels } from "../hooks/useChannels";
@@ -19,9 +19,11 @@ function SettingsPage() {
   const [start, setStart] = useState("09:00");
   const [end, setEnd] = useState("17:00");
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const initialized = useRef(false);
 
   useEffect(() => {
-    if (!me.data) return;
+    if (!me.data || initialized.current) return;
+    initialized.current = true;
     setStart(me.data.working_hours_start.slice(0, 5));
     setEnd(me.data.working_hours_end.slice(0, 5));
     setTheme(me.data.theme);
@@ -35,7 +37,6 @@ function SettingsPage() {
     patch.mutate({
       working_hours_start: `${start}:00`,
       working_hours_end: `${end}:00`,
-      theme,
     });
   };
 
