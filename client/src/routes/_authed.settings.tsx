@@ -30,6 +30,7 @@ function SettingsPage() {
   }, [me.data]);
 
   useEffect(() => {
+    if (!initialized.current) return;
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 

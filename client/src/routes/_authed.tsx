@@ -1,7 +1,8 @@
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { queryClient } from "../lib/queryClient";
 import { api, ApiError } from "../lib/api";
-import type { Me } from "../hooks/useMe";
+import { useMe, type Me } from "../hooks/useMe";
 
 export const Route = createFileRoute("/_authed")({
   beforeLoad: async () => {
@@ -17,5 +18,16 @@ export const Route = createFileRoute("/_authed")({
       throw err;
     }
   },
-  component: () => <Outlet />,
+  component: AuthedLayout,
 });
+
+function AuthedLayout() {
+  const me = useMe();
+
+  useEffect(() => {
+    if (!me.data?.theme) return;
+    document.documentElement.dataset.theme = me.data.theme;
+  }, [me.data?.theme]);
+
+  return <Outlet />;
+}
