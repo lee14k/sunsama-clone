@@ -5,6 +5,7 @@ interface TaskRowProps {
   channelColor: string | null;
   onComplete: (id: string) => void;
   onOpen: (id: string) => void;
+  onFocus?: (id: string) => void;
   dragHandleProps?: Record<string, unknown>;
 }
 
@@ -16,7 +17,7 @@ function formatEstimate(minutes: number | null): string {
   return mins ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
-export function TaskRow({ task, channelColor, onComplete, onOpen, dragHandleProps }: TaskRowProps) {
+export function TaskRow({ task, channelColor, onComplete, onOpen, onFocus, dragHandleProps }: TaskRowProps) {
   const completed = task.completed_at !== null;
   return (
     <div className="group flex items-center gap-3 rounded-md border border-border bg-surface px-3 py-2 hover:border-ink/20">
@@ -49,6 +50,16 @@ export function TaskRow({ task, channelColor, onComplete, onOpen, dragHandleProp
       >
         {task.title}
       </button>
+      {onFocus && (
+        <button
+          type="button"
+          onClick={() => onFocus(task.id)}
+          className="opacity-0 group-hover:opacity-100 text-muted hover:text-ink"
+          aria-label="Start focus"
+        >
+          ▶
+        </button>
+      )}
       {task.estimated_minutes !== null && (
         <span className="font-mono text-xs text-muted">{formatEstimate(task.estimated_minutes)}</span>
       )}

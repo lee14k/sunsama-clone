@@ -6,6 +6,7 @@ import "./styles.css";
 import { queryClient } from "./lib/queryClient";
 import { routeTree } from "./routeTree.gen";
 import { QuickAdd } from "./components/QuickAdd";
+import { FocusBarContainer } from "./components/FocusBar";
 
 const router = createRouter({ routeTree, defaultPreload: "intent" });
 
@@ -20,6 +21,7 @@ createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       <QuickAdd />
+      <FocusBarContainer />
     </QueryClientProvider>
   </StrictMode>,
 );

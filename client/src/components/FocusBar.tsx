@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FocusSession, ID } from "../lib/types";
+import { useActiveFocus, useStopFocus, usePauseFocus } from "../hooks/useFocus";
+import { useTaskDetail } from "../hooks/useTasks";
 
 interface FocusBarProps {
   active: FocusSession | null;
@@ -57,5 +59,26 @@ export function FocusBar({ active, taskTitle, onStop, onPause, onOpenTask }: Foc
         Stop
       </button>
     </div>
+  );
+}
+
+export function FocusBarContainer() {
+  const active = useActiveFocus();
+  const stop = useStopFocus();
+  const pause = usePauseFocus();
+  const taskQuery = useTaskDetail(active.data?.task_id ?? null);
+
+  const onOpenTask = (taskId: string) => {
+    window.location.search = `?task=${taskId}`;
+  };
+
+  return (
+    <FocusBar
+      active={active.data ?? null}
+      taskTitle={taskQuery.data?.title ?? null}
+      onStop={() => stop.mutate()}
+      onPause={() => pause.mutate()}
+      onOpenTask={onOpenTask}
+    />
   );
 }
