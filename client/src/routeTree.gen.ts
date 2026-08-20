@@ -13,6 +13,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthedTodayRouteImport } from './routes/_authed.today'
+import { Route as AuthedSettingsRouteImport } from './routes/_authed.settings'
 import { Route as AuthedChannelsRouteImport } from './routes/_authed.channels'
 import { Route as AuthedBacklogRouteImport } from './routes/_authed.backlog'
 
@@ -35,6 +36,11 @@ const AuthedTodayRoute = AuthedTodayRouteImport.update({
   path: '/today',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedSettingsRoute = AuthedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthedRoute,
+} as any)
 const AuthedChannelsRoute = AuthedChannelsRouteImport.update({
   id: '/channels',
   path: '/channels',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/backlog': typeof AuthedBacklogRoute
   '/channels': typeof AuthedChannelsRoute
+  '/settings': typeof AuthedSettingsRoute
   '/today': typeof AuthedTodayRoute
 }
 export interface FileRoutesByTo {
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/backlog': typeof AuthedBacklogRoute
   '/channels': typeof AuthedChannelsRoute
+  '/settings': typeof AuthedSettingsRoute
   '/today': typeof AuthedTodayRoute
 }
 export interface FileRoutesById {
@@ -67,13 +75,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authed/backlog': typeof AuthedBacklogRoute
   '/_authed/channels': typeof AuthedChannelsRoute
+  '/_authed/settings': typeof AuthedSettingsRoute
   '/_authed/today': typeof AuthedTodayRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/backlog' | '/channels' | '/today'
+  fullPaths: '/' | '/login' | '/backlog' | '/channels' | '/settings' | '/today'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/backlog' | '/channels' | '/today'
+  to: '/' | '/login' | '/backlog' | '/channels' | '/settings' | '/today'
   id:
     | '__root__'
     | '/'
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authed/backlog'
     | '/_authed/channels'
+    | '/_authed/settings'
     | '/_authed/today'
   fileRoutesById: FileRoutesById
 }
@@ -120,6 +130,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedTodayRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/settings': {
+      id: '/_authed/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthedSettingsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
     '/_authed/channels': {
       id: '/_authed/channels'
       path: '/channels'
@@ -140,12 +157,14 @@ declare module '@tanstack/react-router' {
 interface AuthedRouteChildren {
   AuthedBacklogRoute: typeof AuthedBacklogRoute
   AuthedChannelsRoute: typeof AuthedChannelsRoute
+  AuthedSettingsRoute: typeof AuthedSettingsRoute
   AuthedTodayRoute: typeof AuthedTodayRoute
 }
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBacklogRoute: AuthedBacklogRoute,
   AuthedChannelsRoute: AuthedChannelsRoute,
+  AuthedSettingsRoute: AuthedSettingsRoute,
   AuthedTodayRoute: AuthedTodayRoute,
 }
 

@@ -28,6 +28,9 @@ export function Sidebar({ channels, backlogCount }: SidebarProps) {
               Channels
             </a>
           </li>
+          <li>
+            <a href="/settings" className="block rounded px-2 py-1 hover:bg-bg">Settings</a>
+          </li>
         </ul>
       </div>
 
