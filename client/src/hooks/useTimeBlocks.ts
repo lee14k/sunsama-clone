@@ -10,7 +10,12 @@ export const timeBlockKeys = {
 export function useTimeBlocks(date: IsoDate) {
   return useQuery<TimeBlock[], Error>({
     queryKey: timeBlockKeys.list(date),
-    queryFn: () => timeBlocksApi.list(date),
+    queryFn: () => {
+      const [y, m, d] = date.split("-").map(Number);
+      const from = new Date(y, m - 1, d);
+      const to = new Date(y, m - 1, d + 1);
+      return timeBlocksApi.list(from.toISOString(), to.toISOString());
+    },
   });
 }
 

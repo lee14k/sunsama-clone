@@ -73,7 +73,7 @@ async def test_create_block_rejects_invalid_range(client, db):
     assert r.status_code == 422
 
 
-async def test_list_blocks_by_date(client, db):
+async def test_list_blocks_by_range(client, db):
     user, cookies = await _signin(db)
     task = Task(user_id=user.id, title="X", planned_date=date.today())
     db.add(task)
@@ -88,11 +88,45 @@ async def test_list_blocks_by_date(client, db):
             cookies=cookies,
         )
 
-    r = await client.get("/api/v1/time-blocks?date=2026-07-01", cookies=cookies)
+    r = await client.get(
+        "/api/v1/time-blocks",
+        params={"from": "2026-07-01T00:00:00Z", "to": "2026-07-02T00:00:00Z"},
+        cookies=cookies,
+    )
     assert r.status_code == 200
     items = r.json()
     assert len(items) == 1
     assert items[0]["start_at"].startswith("2026-07-01")
+
+
+async def test_list_blocks_honors_non_midnight_window(client, db):
+    """The listing window must be honored exactly, not snapped to a UTC calendar day."""
+    user, cookies = await _signin(db)
+    task = Task(user_id=user.id, title="X", planned_date=date.today())
+    db.add(task)
+    await db.commit()
+
+    # Just before the window (should be excluded).
+    before = datetime(2026, 7, 1, 4, 0, tzinfo=timezone.utc)
+    # Inside the window, in the "next" UTC calendar day (should be included).
+    inside = datetime(2026, 7, 2, 1, 0, tzinfo=timezone.utc)
+    for s in (before, inside):
+        r = await client.post(
+            "/api/v1/time-blocks",
+            json={"task_id": str(task.id), "start_at": _iso(s), "end_at": _iso(s + timedelta(minutes=30))},
+            cookies=cookies,
+        )
+        assert r.status_code == 201
+
+    r = await client.get(
+        "/api/v1/time-blocks",
+        params={"from": "2026-07-01T05:00:00Z", "to": "2026-07-02T05:00:00Z"},
+        cookies=cookies,
+    )
+    assert r.status_code == 200
+    items = r.json()
+    assert len(items) == 1
+    assert items[0]["start_at"].startswith("2026-07-02T01:00")
 
 
 async def test_patch_block(client, db):
@@ -135,7 +169,11 @@ async def test_delete_block(client, db):
     r = await client.delete(f"/api/v1/time-blocks/{created['id']}", cookies=cookies)
     assert r.status_code == 204
 
-    listing = await client.get("/api/v1/time-blocks?date=2026-07-01", cookies=cookies)
+    listing = await client.get(
+        "/api/v1/time-blocks",
+        params={"from": "2026-07-01T00:00:00Z", "to": "2026-07-02T00:00:00Z"},
+        cookies=cookies,
+    )
     assert listing.json() == []
 
 

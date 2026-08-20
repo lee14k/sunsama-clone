@@ -1,4 +1,4 @@
-from datetime import date as date_type, datetime, time, timedelta, timezone
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -26,13 +26,12 @@ async def _ensure_task_owned(db: AsyncSession, task_id: UUID | None, user_id) ->
 async def list_blocks(
     user: CurrentUser,
     db: Annotated[AsyncSession, Depends(get_db)],
-    date: date_type = Query(...),
+    from_: datetime = Query(..., alias="from"),
+    to: datetime = Query(...),
 ) -> list[TimeBlockOut]:
-    day_start = datetime.combine(date, time.min, tzinfo=timezone.utc)
-    next_day = day_start + timedelta(days=1)
     stmt = (
         select(TimeBlock)
-        .where(TimeBlock.user_id == user.id, TimeBlock.start_at >= day_start, TimeBlock.start_at < next_day)
+        .where(TimeBlock.user_id == user.id, TimeBlock.start_at >= from_, TimeBlock.start_at < to)
         .order_by(TimeBlock.start_at)
     )
     rows = (await db.execute(stmt)).scalars().all()
