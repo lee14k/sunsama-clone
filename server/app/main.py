@@ -8,6 +8,7 @@ from app.routers import channels as channels_router
 from app.routers import me as me_router
 from app.routers import subtasks as subtasks_router
 from app.routers import tasks as tasks_router
+from app.routers import time_blocks as time_blocks_router
 from app.routers import tokens as tokens_router
 from app.settings import get_settings
 from app.static import mount_spa
@@ -31,6 +32,7 @@ def create_app() -> FastAPI:
     app.include_router(me_router.router)
     app.include_router(subtasks_router.router)
     app.include_router(tasks_router.router)
+    app.include_router(time_blocks_router.router)
     app.include_router(tokens_router.router)
 
     @app.get("/api/v1/health")
