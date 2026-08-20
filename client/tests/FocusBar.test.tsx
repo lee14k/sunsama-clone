@@ -41,7 +41,7 @@ describe("FocusBar", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("renders the task title and elapsed time", () => {
+  it("renders the task title and countdown timer with matching tab title", () => {
     wrap(
       <FocusBar active={session} taskTitle={task.title} onStop={() => {}} onPause={() => {}} onOpenTask={() => {}} />
     );
@@ -49,6 +49,9 @@ describe("FocusBar", () => {
     // Controller correction: display is countdown of remaining time (mm:ss format)
     // With target_minutes: 25 and started 1 minute ago, remaining is ~24 minutes
     expect(screen.getByText(/23:5\d|24:00/)).toBeInTheDocument();
+    // Document title should also show the countdown timer
+    expect(document.title).toMatch(/23:5\d|24:00/);
+    expect(document.title).toContain("Deep work");
   });
 
   it("calls onStop when Stop clicked", () => {

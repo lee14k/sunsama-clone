@@ -24,22 +24,21 @@ export function FocusBar({ active, taskTitle, onStop, onPause, onOpenTask }: Foc
     return () => window.clearInterval(id);
   }, [active]);
 
+  // Hoist display calculation to ensure title and bar use the same value
+  const startedAt = active ? new Date(active.started_at).getTime() : 0;
+  const elapsedSec = active ? Math.max(0, Math.floor((now - startedAt) / 1000)) : 0;
+  const targetSec = active?.target_minutes ? active.target_minutes * 60 : null;
+  const display = active && targetSec != null ? format(Math.max(0, targetSec - elapsedSec)) : active ? format(elapsedSec) : "";
+
   useEffect(() => {
     if (!active) {
       document.title = "sunsama-clone";
       return;
     }
-    const startedAt = new Date(active.started_at).getTime();
-    const elapsedSec = Math.max(0, Math.floor((now - startedAt) / 1000));
-    document.title = `${format(elapsedSec)} · ${taskTitle ?? "Focusing"}`;
-  }, [active, now, taskTitle]);
+    document.title = `${display} · ${taskTitle ?? "Focusing"}`;
+  }, [active, display, taskTitle]);
 
   if (!active) return null;
-
-  const startedAt = new Date(active.started_at).getTime();
-  const elapsedSec = Math.max(0, Math.floor((now - startedAt) / 1000));
-  const targetSec = active.target_minutes ? active.target_minutes * 60 : null;
-  const display = targetSec != null ? format(Math.max(0, targetSec - elapsedSec)) : format(elapsedSec);
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center gap-4 border-t border-border bg-ink px-6 py-3 text-bg">
