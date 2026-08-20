@@ -140,3 +140,23 @@ async def test_start_other_users_task_is_404(client, db):
         cookies=cookies,
     )
     assert r.status_code == 404
+
+
+from datetime import datetime, timedelta, timezone
+
+from app.models import FocusSession
+
+
+async def test_active_returns_old_session_for_orphan_recovery(client, db):
+    user, task, cookies = await _signin_with_task(db)
+    old_start = datetime.now(timezone.utc) - timedelta(hours=2)
+    db.add(FocusSession(user_id=user.id, task_id=task.id, started_at=old_start))
+    await db.commit()
+
+    r = await client.get("/api/v1/focus/active", cookies=cookies)
+    assert r.status_code == 200
+    body = r.json()
+    assert body is not None
+    # Started >5 minutes ago — client uses this to decide whether to prompt
+    started_at = datetime.fromisoformat(body["started_at"].replace("Z", "+00:00"))
+    assert (datetime.now(timezone.utc) - started_at) > timedelta(minutes=5)
