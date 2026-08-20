@@ -1,3 +1,12 @@
+import {
+  DndContext,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { arrayMove } from "@dnd-kit/sortable";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { AppShell } from "../components/AppShell";
@@ -28,6 +37,7 @@ function BacklogPage() {
   const channelsQuery = useChannels();
   const complete = useCompleteTask();
   const reorder = useReorderTasks();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const channelsById = useMemo<Record<ID, Channel>>(() => {
     const map: Record<ID, Channel> = {};
@@ -38,8 +48,19 @@ function BacklogPage() {
   const tasks = tasksQuery.data ?? [];
   const channels = channelsQuery.data ?? [];
 
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const ids = tasks.map((t) => t.id);
+    const oldIndex = ids.indexOf(String(active.id));
+    const newIndex = ids.indexOf(String(over.id));
+    if (oldIndex >= 0 && newIndex >= 0) {
+      reorder.mutate({ ids: arrayMove(ids, oldIndex, newIndex), context: "backlog" });
+    }
+  };
+
   return (
-    <>
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
       <AppShell sidebar={<Sidebar channels={channels} backlogCount={tasks.length} />}>
         <header className="mb-6 flex items-baseline justify-between">
           <h1 className="text-2xl font-semibold">Backlog</h1>
@@ -59,7 +80,6 @@ function BacklogPage() {
           channelsById={channelsById}
           onComplete={(id) => complete.mutate(id)}
           onOpen={(id) => navigate({ search: { ...search, task: id } })}
-          onReorder={(ids) => reorder.mutate({ ids, context: "backlog" })}
         />
       </AppShell>
       {search.task && (
@@ -68,6 +88,6 @@ function BacklogPage() {
           onClose={() => navigate({ search: { channel: search.channel } })}
         />
       )}
-    </>
+    </DndContext>
   );
 }

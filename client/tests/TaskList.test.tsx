@@ -1,7 +1,11 @@
+import { DndContext } from "@dnd-kit/core";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { TaskList } from "../src/components/TaskList";
 import type { Task } from "../src/lib/types";
+
+const renderInDndContext = (children: ReactNode) => render(<DndContext>{children}</DndContext>);
 
 const t = (id: string, title: string): Task => ({
   id,
@@ -19,13 +23,12 @@ const t = (id: string, title: string): Task => ({
 
 describe("TaskList", () => {
   it("renders each task", () => {
-    render(
+    renderInDndContext(
       <TaskList
         tasks={[t("a", "Alpha"), t("b", "Beta")]}
         channelsById={{}}
         onComplete={() => {}}
         onOpen={() => {}}
-        onReorder={() => {}}
       />,
     );
     expect(screen.getByText("Alpha")).toBeInTheDocument();
@@ -33,14 +36,8 @@ describe("TaskList", () => {
   });
 
   it("renders empty state when no tasks", () => {
-    render(
-      <TaskList
-        tasks={[]}
-        channelsById={{}}
-        onComplete={() => {}}
-        onOpen={() => {}}
-        onReorder={() => {}}
-      />,
+    renderInDndContext(
+      <TaskList tasks={[]} channelsById={{}} onComplete={() => {}} onOpen={() => {}} />,
     );
     expect(screen.getByText(/no tasks/i)).toBeInTheDocument();
   });

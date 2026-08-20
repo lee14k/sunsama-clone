@@ -1,3 +1,4 @@
+import { useDroppable } from "@dnd-kit/core";
 import type { Channel, ID, IsoDate, Task, TimeBlock } from "../lib/types";
 
 interface TimelineProps {
@@ -35,6 +36,33 @@ function blockHeightPx(start: Date, end: Date): number {
   return Math.max(SLOT_HEIGHT_PX, (minutes / 60) * PIXELS_PER_HOUR);
 }
 
+interface TimelineSlotProps {
+  slotStart: Date;
+  top: number;
+  height: number;
+  onCreateAdHoc: (start: Date) => void;
+}
+
+function TimelineSlot({ slotStart, top, height, onCreateAdHoc }: TimelineSlotProps) {
+  const droppableId = `timeline:${slotStart.toISOString()}`;
+  const { setNodeRef, isOver } = useDroppable({
+    id: droppableId,
+    data: { kind: "timeline-slot", slotStart },
+  });
+  return (
+    <button
+      ref={setNodeRef}
+      type="button"
+      aria-label={`Add block at ${slotStart.toLocaleTimeString()}`}
+      onClick={() => onCreateAdHoc(slotStart)}
+      className={`absolute left-14 right-2 cursor-pointer ${
+        isOver ? "bg-accent/30" : "opacity-0 hover:bg-bg/50 hover:opacity-100"
+      }`}
+      style={{ top: `${top}px`, height: `${height}px` }}
+    />
+  );
+}
+
 export function Timeline({
   date,
   workingHoursStart,
@@ -66,19 +94,18 @@ export function Timeline({
         );
       })}
 
-      {/* Click-to-add slots */}
+      {/* Click-to-add / drop-to-create slots */}
       {Array.from({ length: totalHours * SLOTS_PER_HOUR }, (_, i) => {
         const minutesFromStart = i * 15;
         const slotStart = new Date(gridStart.getTime() + minutesFromStart * 60000);
         const top = i * SLOT_HEIGHT_PX;
         return (
-          <button
+          <TimelineSlot
             key={i}
-            type="button"
-            aria-label={`Add block at ${slotStart.toLocaleTimeString()}`}
-            onClick={() => onCreateAdHoc(slotStart)}
-            className="absolute left-14 right-2 cursor-pointer opacity-0 hover:bg-bg/50 hover:opacity-100"
-            style={{ top: `${top}px`, height: `${SLOT_HEIGHT_PX}px` }}
+            slotStart={slotStart}
+            top={top}
+            height={SLOT_HEIGHT_PX}
+            onCreateAdHoc={onCreateAdHoc}
           />
         );
       })}
