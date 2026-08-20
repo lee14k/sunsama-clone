@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FocusSession, ID } from "../lib/types";
 import { useActiveFocus, useStopFocus, usePauseFocus } from "../hooks/useFocus";
 import { useTaskDetail } from "../hooks/useTasks";
+import { OrphanPrompt } from "./OrphanPrompt";
 
 interface FocusBarProps {
   active: FocusSession | null;
@@ -68,17 +69,43 @@ export function FocusBarContainer() {
   const pause = usePauseFocus();
   const taskQuery = useTaskDetail(active.data?.task_id ?? null);
 
+  // Orphan detection: only prompt once per session id per page-load.
+  const [dismissedOrphan, setDismissedOrphan] = useState<string | null>(null);
+  const session = active.data ?? null;
+  const isOrphanCandidate =
+    session !== null &&
+    Date.now() - new Date(session.started_at).getTime() > 5 * 60 * 1000 &&
+    dismissedOrphan !== session.id;
+
   const onOpenTask = (taskId: string) => {
     window.location.search = `?task=${taskId}`;
   };
 
   return (
-    <FocusBar
-      active={active.data ?? null}
-      taskTitle={taskQuery.data?.title ?? null}
-      onStop={() => stop.mutate()}
-      onPause={() => pause.mutate()}
-      onOpenTask={onOpenTask}
-    />
+    <>
+      {!isOrphanCandidate && (
+        <FocusBar
+          active={session}
+          taskTitle={taskQuery.data?.title ?? null}
+          onStop={() => stop.mutate()}
+          onPause={() => pause.mutate()}
+          onOpenTask={onOpenTask}
+        />
+      )}
+      {isOrphanCandidate && session && (
+        <OrphanPrompt
+          session={session}
+          taskTitle={taskQuery.data?.title ?? null}
+          onSave={() => {
+            stop.mutate();
+            setDismissedOrphan(session.id);
+          }}
+          onDiscard={() => {
+            stop.mutate();  // server doesn't have a discard endpoint — stop and let the user delete the row manually if desired
+            setDismissedOrphan(session.id);
+          }}
+        />
+      )}
+    </>
   );
 }
