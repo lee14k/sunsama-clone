@@ -8,6 +8,7 @@ interface TaskListProps {
   channelsById: Record<ID, Channel>;
   onComplete: (id: ID) => void;
   onOpen: (id: ID) => void;
+  onFocus?: (id: ID) => void;
 }
 
 interface SortableTaskRowProps {
@@ -15,9 +16,10 @@ interface SortableTaskRowProps {
   channelColor: string | null;
   onComplete: (id: ID) => void;
   onOpen: (id: ID) => void;
+  onFocus?: (id: ID) => void;
 }
 
-function SortableTaskRow({ task, channelColor, onComplete, onOpen }: SortableTaskRowProps) {
+function SortableTaskRow({ task, channelColor, onComplete, onOpen, onFocus }: SortableTaskRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
   });
@@ -26,6 +28,8 @@ function SortableTaskRow({ task, channelColor, onComplete, onOpen }: SortableTas
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
+  // Completed tasks can't be focused, so don't offer the button for them.
+  const completed = task.completed_at !== null;
   return (
     <div ref={setNodeRef} style={style}>
       <TaskRow
@@ -33,13 +37,14 @@ function SortableTaskRow({ task, channelColor, onComplete, onOpen }: SortableTas
         channelColor={channelColor}
         onComplete={onComplete}
         onOpen={onOpen}
+        onFocus={completed ? undefined : onFocus}
         dragHandleProps={{ ...attributes, ...listeners }}
       />
     </div>
   );
 }
 
-export function TaskList({ tasks, channelsById, onComplete, onOpen }: TaskListProps) {
+export function TaskList({ tasks, channelsById, onComplete, onOpen, onFocus }: TaskListProps) {
   if (tasks.length === 0) {
     return <p className="px-1 py-8 text-center text-sm text-muted">No tasks yet.</p>;
   }
@@ -56,6 +61,7 @@ export function TaskList({ tasks, channelsById, onComplete, onOpen }: TaskListPr
             }
             onComplete={onComplete}
             onOpen={onOpen}
+            onFocus={onFocus}
           />
         ))}
       </div>

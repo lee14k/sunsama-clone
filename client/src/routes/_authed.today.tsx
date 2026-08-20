@@ -15,6 +15,7 @@ import { TaskDetail } from "../components/TaskDetail";
 import { TaskList } from "../components/TaskList";
 import { Timeline } from "../components/Timeline";
 import { useChannels } from "../hooks/useChannels";
+import { useStartFocus } from "../hooks/useFocus";
 import { useMe } from "../hooks/useMe";
 import { useCompleteTask, useReorderTasks, useTasks } from "../hooks/useTasks";
 import { useCreateTimeBlock, useDeleteTimeBlock, useTimeBlocks } from "../hooks/useTimeBlocks";
@@ -22,11 +23,13 @@ import type { Channel, ID, Task } from "../lib/types";
 
 interface TodaySearch {
   task?: string;
+  focus?: string;
 }
 
 export const Route = createFileRoute("/_authed/today")({
   validateSearch: (search): TodaySearch => ({
     task: typeof search.task === "string" ? search.task : undefined,
+    focus: typeof search.focus === "string" ? search.focus : undefined,
   }),
   component: TodayPage,
 });
@@ -45,6 +48,7 @@ function TodayPage() {
   const channelsQuery = useChannels();
   const complete = useCompleteTask();
   const reorder = useReorderTasks();
+  const startFocus = useStartFocus();
   const me = useMe();
   const blocksQuery = useTimeBlocks(date);
   const createBlock = useCreateTimeBlock();
@@ -126,7 +130,11 @@ function TodayPage() {
           tasks={tasks}
           channelsById={channelsById}
           onComplete={(id) => complete.mutate(id)}
-          onOpen={(id) => navigate({ search: { task: id } })}
+          onOpen={(id) => navigate({ search: { ...search, task: id } })}
+          onFocus={(id) => {
+            startFocus.mutate({ task_id: id });
+            navigate({ search: { ...search, focus: id } });
+          }}
         />
       </AppShell>
       {search.task && (
