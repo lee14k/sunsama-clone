@@ -1,4 +1,8 @@
-.PHONY: dev test fmt lint server client db
+.PHONY: install dev test fmt lint server client db
+
+install:
+	cd client && pnpm install
+	cd server && uv sync
 
 db:
 	docker compose up -d db
@@ -10,7 +14,8 @@ client:
 	cd client && pnpm dev
 
 dev: db
-	@echo "Run 'make server' and 'make client' in separate terminals"
+	@echo "Postgres is up. Run 'make server' and 'make client' in separate terminals"
+	@echo "(first time: 'make install' to install client and server dependencies)"
 
 test:
 	cd server && uv run pytest
