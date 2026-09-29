@@ -10,3 +10,10 @@ server/__pycache__
 .env
 .env.*
 *.log
+server/tests
+client/tests
+**/.pytest_cache
+**/.ruff_cache
+client/.tsc-out
+client/.tanstack
+*.tsbuildinfo
