@@ -84,3 +84,12 @@ class TestLocalDevUnaffected:
     def test_normalization_still_applies_locally(self):
         s = Settings(_env_file=None, database_url="postgresql://postgres:postgres@localhost:5434/sunsama")
         assert s.database_url.startswith("postgresql+asyncpg://")
+
+    def test_empty_env_value_falls_back_to_default(self, tmp_path):
+        # env.sample ships `SESSION_SECRET=` (present but empty); env_ignore_empty
+        # must make that behave like "unset" so the documented dev fallback applies.
+        env_file = tmp_path / ".env"
+        env_file.write_text("SESSION_SECRET=\nALLOWED_EMAIL=\n")
+        s = Settings(_env_file=env_file)
+        assert s.session_secret == "dev-secret-change-me"
+        assert s.allowed_email == ""
