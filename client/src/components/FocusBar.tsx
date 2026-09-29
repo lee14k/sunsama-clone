@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import type { FocusSession, ID } from "../lib/types";
-import { useActiveFocus, useStopFocus, usePauseFocus } from "../hooks/useFocus";
+import { useActiveFocus, useStopFocus, usePauseFocus, useDiscardFocus } from "../hooks/useFocus";
 import { useTaskDetail } from "../hooks/useTasks";
 import { OrphanPrompt, isOrphanedAtObservation } from "./OrphanPrompt";
 
@@ -67,6 +67,7 @@ export function FocusBarContainer() {
   const active = useActiveFocus();
   const stop = useStopFocus();
   const pause = usePauseFocus();
+  const discard = useDiscardFocus();
   const taskQuery = useTaskDetail(active.data?.task_id ?? null);
 
   // Track which sessions were orphaned at observation time (first render with that session id).
@@ -112,7 +113,7 @@ export function FocusBarContainer() {
             setDismissedOrphan(session.id);
           }}
           onDiscard={() => {
-            stop.mutate();  // server doesn't have a discard endpoint — stop and let the user delete the row manually if desired
+            discard.mutate(session.id);
             setDismissedOrphan(session.id);
           }}
         />

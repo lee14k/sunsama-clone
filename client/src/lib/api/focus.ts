@@ -8,4 +8,5 @@ export const focusApi = {
   stop: () => api<FocusSession | null>("/api/v1/focus/stop", { method: "POST" }),
   pause: () => api<FocusSession | null>("/api/v1/focus/pause", { method: "POST" }),
   sessionsForTask: (task_id: ID) => api<FocusSession[]>(`/api/v1/focus/sessions?task_id=${task_id}`),
+  discard: (id: ID) => api<void>(`/api/v1/focus/sessions/${id}`, { method: "DELETE" }),
 };

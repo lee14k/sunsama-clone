@@ -39,3 +39,11 @@ export function usePauseFocus() {
   const qc = useQueryClient();
   return useMutation({ mutationFn: focusApi.pause, onSuccess: () => invalidate(qc) });
 }
+
+export function useDiscardFocus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: ID) => focusApi.discard(id),
+    onSuccess: () => invalidate(qc),
+  });
+}

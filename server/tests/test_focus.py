@@ -1,7 +1,8 @@
-from datetime import date
+import uuid
+from datetime import date, datetime, timedelta, timezone
 
 from app.auth import create_session, sign_session_cookie
-from app.models import Task, User
+from app.models import FocusSession, Task, User
 
 
 async def _signin_with_task(db) -> tuple[User, Task, dict[str, str]]:
@@ -142,11 +143,6 @@ async def test_start_other_users_task_is_404(client, db):
     assert r.status_code == 404
 
 
-from datetime import datetime, timedelta, timezone
-
-from app.models import FocusSession
-
-
 async def test_active_returns_old_session_for_orphan_recovery(client, db):
     user, task, cookies = await _signin_with_task(db)
     old_start = datetime.now(timezone.utc) - timedelta(hours=2)
@@ -160,3 +156,47 @@ async def test_active_returns_old_session_for_orphan_recovery(client, db):
     # Started >5 minutes ago — client uses this to decide whether to prompt
     started_at = datetime.fromisoformat(body["started_at"].replace("Z", "+00:00"))
     assert (datetime.now(timezone.utc) - started_at) > timedelta(minutes=5)
+
+
+async def test_discard_session_deletes_row(client, db):
+    user, task, cookies = await _signin_with_task(db)
+    started = (await client.post(
+        "/api/v1/focus/start",
+        json={"task_id": str(task.id)},
+        cookies=cookies,
+    )).json()
+
+    r = await client.delete(f"/api/v1/focus/sessions/{started['id']}", cookies=cookies)
+    assert r.status_code == 204
+
+    active = await client.get("/api/v1/focus/active", cookies=cookies)
+    assert active.json() is None
+
+    listing = await client.get(f"/api/v1/focus/sessions?task_id={task.id}", cookies=cookies)
+    assert listing.json() == []
+
+
+async def test_discard_other_users_session_is_404(client, db):
+    user, task, cookies = await _signin_with_task(db)
+    other = User(email="other@example.com", name="Other")
+    db.add(other)
+    await db.flush()
+    other_task = Task(user_id=other.id, title="Other", planned_date=date.today())
+    db.add(other_task)
+    await db.flush()
+    other_session = FocusSession(
+        user_id=other.id,
+        task_id=other_task.id,
+        started_at=datetime.now(timezone.utc),
+    )
+    db.add(other_session)
+    await db.commit()
+
+    r = await client.delete(f"/api/v1/focus/sessions/{other_session.id}", cookies=cookies)
+    assert r.status_code == 404
+
+
+async def test_discard_missing_session_is_404(client, db):
+    user, task, cookies = await _signin_with_task(db)
+    r = await client.delete(f"/api/v1/focus/sessions/{uuid.uuid4()}", cookies=cookies)
+    assert r.status_code == 404

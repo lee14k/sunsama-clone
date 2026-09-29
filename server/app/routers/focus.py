@@ -114,3 +114,16 @@ async def list_sessions(
     )
     rows = (await db.execute(stmt)).scalars().all()
     return [FocusOut.model_validate(s) for s in rows]
+
+
+@router.delete("/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def discard_session(
+    session_id: UUID,
+    user: CurrentUser,
+    db: Annotated[AsyncSession, Depends(get_db)],
+) -> None:
+    session = await db.get(FocusSession, session_id)
+    if session is None or session.user_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    await db.delete(session)
+    await db.commit()
