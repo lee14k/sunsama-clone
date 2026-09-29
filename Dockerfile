@@ -5,7 +5,7 @@ FROM node:22-alpine AS client-build
 RUN corepack enable
 WORKDIR /app/client
 COPY client/package.json client/pnpm-lock.yaml* ./
-RUN pnpm install --frozen-lockfile --config.approve-builds=*
+RUN pnpm install --frozen-lockfile
 COPY client/ ./
 RUN pnpm build
 
